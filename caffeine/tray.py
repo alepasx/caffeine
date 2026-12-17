@@ -379,7 +379,8 @@ class TrayIcon:
             "Status": GLib.Variant("s", "Active"),
             "WindowId": GLib.Variant("i", 0),
             "IconThemePath": GLib.Variant("s", self._icon_theme_path),
-            "IconName": GLib.Variant("s", self._icon_path(state.icon_name)),
+            # An empty name tells Plasma to use IconPixmap, bypassing theme caches.
+            "IconName": GLib.Variant("s", ""),
             "IconPixmap": self._pixmap_variants[state.icon_name],
             "OverlayIconName": GLib.Variant("s", ""),
             "OverlayIconPixmap": GLib.Variant("a(iiay)", empty_pixmap),

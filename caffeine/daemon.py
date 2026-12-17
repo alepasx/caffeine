@@ -299,7 +299,6 @@ class CaffeineDaemon:
             self.controller.evaluate(poll_activity=True)
         self._refresh_tray()
 
-        self._tick_source_id = GLib.timeout_add_seconds(5, self._on_tick)
         for sig in (signal.SIGINT, signal.SIGTERM):
             self._signal_ids.append(GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, sig, self._on_unix_signal))
 
@@ -335,10 +334,18 @@ class CaffeineDaemon:
         transition = self.controller.evaluate(poll_activity=self.config.auto_mode)
         self._handle_transition_notify(transition)
         self._refresh_tray()
-        return True
+        return bool(self._tick_source_id)
 
     def _refresh_tray(self) -> None:
+        from gi.repository import GLib
+
         self.tray.update(self.controller.view_state(lid_closed=read_lid_closed()))
+        needs_timer = self.config.auto_mode or self.controller.manual_expires_at is not None
+        if needs_timer and not self._tick_source_id:
+            self._tick_source_id = GLib.timeout_add_seconds(5, self._on_tick)
+        elif not needs_timer and self._tick_source_id:
+            GLib.source_remove(self._tick_source_id)
+            self._tick_source_id = 0
 
     def _notify(self, summary: str, body: str, icon_name: str) -> None:
         if not self.config.notifications:

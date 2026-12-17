@@ -34,3 +34,5 @@ class TrayImageTests(unittest.TestCase):
             value = tray._handle_sni_get_property(None, None, None, None, "IconPixmap")
             self.assertIs(value, tray._pixmap_variants[name])
             self.assertEqual(value.n_children(), 4)
+            self.assertEqual(tray._handle_sni_get_property(
+                None, None, None, None, "IconName").unpack(), "")
