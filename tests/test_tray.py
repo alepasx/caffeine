@@ -18,9 +18,9 @@ class TrayImageTests(unittest.TestCase):
             self.assertEqual([width for width, _, _ in pixmaps], [22, 32, 48, 64])
             for width, height, argb in pixmaps:
                 self.assertEqual(len(argb), width * height * 4)
-                self.assertGreater(sum(alpha > 0 for alpha in argb[::4]), width * height / 4)
+                self.assertGreater(sum(alpha > 0 for alpha in argb[::4]), width * height / 20)
                 self.assertIn(0, argb[::4])
-                self.assertIn(255, argb[::4])
+                self.assertGreater(max(argb[::4]), 180)
             self.assertIs(tray._icon_pixmaps(state.icon_name), pixmaps)
             images.append(pixmaps[0][2])
         self.assertEqual(len(set(images)), 3)

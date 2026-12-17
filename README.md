@@ -49,9 +49,9 @@ This installs only inside your user home directory:
   - `Quit`
 
 Icon states:
-- Gray crossed-out cup (`caffeine-off`): Inactive
-- Warm amber cup with steam (`caffeine-on`): Active (manual / timed)
-- Cyan cup with an A badge (`caffeine-auto`): Active via Auto mode
+- Thin gray crossed-out cup (`caffeine-off`): Inactive
+- Thin muted amber cup with steam (`caffeine-on`): Active (manual / timed)
+- Thin muted blue-gray cup with a small A (`caffeine-auto`): Active via Auto mode
 
 ### CLI
 
