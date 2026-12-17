@@ -1,27 +1,22 @@
-<img src="assets/icons/caffeine-on.svg" width="56" height="56" alt="Caffeine">
+<img src="assets/icons/caffeine-on.svg" width="48" height="48" alt="Caffeine">
 
 # Caffeine
 
-A native **KDE Plasma 6** system tray toggle, systemd user daemon, and CLI that keeps your laptop completely awake when active — blocking **suspend, hibernate, idle sleep, display-off locking, screen lock, and lid-closed sleep/lock** across AC, Battery, and Low Battery — and restores your original KDE settings automatically when turned off.
+Una tazzina nel tray di **KDE Plasma 6** per mantenere sveglio il laptop quando serve, anche con il coperchio chiuso. Si controlla con un clic o dal terminale e ripristina le impostazioni precedenti quando viene disattivata.
 
-## How It Works
+**Di default la protezione è spenta e la modalità automatica è disabilitata.** Il servizio parte all'accesso per mostrare il tray: servizio in esecuzione non significa protezione attiva.
 
-When Caffeine is active, it engages four defense-in-depth layers simultaneously (no `sudo` or root changes required):
+## Installazione
 
-1. **`systemd-logind` block inhibitor**: Acquires `sleep:idle:handle-lid-switch` in `block` mode via `org.freedesktop.login1.Manager.Inhibit`.
-2. **KDE PowerDevil `PolicyAgent`**: Calls `AddInhibition` with `InterruptSession | ChangeScreenSettings` (`5`).
-3. **ScreenSaver / KScreenLocker**: Calls `org.freedesktop.ScreenSaver.Inhibit`.
-4. **Atomic KDE config override & restore**: Snapshots your current `powerdevilrc` (`LidAction`, `AutoSuspendAction` across `AC`, `Battery`, `LowBattery`) and `kscreenlockerrc` (`Autolock`, `LockOnResume`) to `~/.local/state/caffeine/config_backup.json`, applies awake overrides, reloads PowerDevil and KScreenLocker over D-Bus, and restores every key identically when deactivated (including on `SIGINT`/`SIGTERM` or crash recovery on next startup).
+Servono KDE Plasma 6, `systemd-logind` e:
 
-## Requirements
+- Python di sistema (`/usr/bin/python3`) con PyGObject;
+- `librsvg` e GdkPixbuf con GObject introspection per le icone;
+- `kreadconfig6` e `kwriteconfig6` di KDE Frameworks 6.
 
-- KDE Plasma 6 (Wayland or X11)
-- `systemd-logind`
-- System Python 3 (`/usr/bin/python3`) with PyGObject (`python-gobject`)
-- SVG rendering: `librsvg` and `gdk-pixbuf2` with GObject introspection
-- `kreadconfig6` & `kwriteconfig6` (standard KDE Frameworks 6)
+Su Arch Linux i pacchetti Python/rendering sono `python-gobject`, `librsvg` e `gdk-pixbuf2`.
 
-## Install
+Da un terminale della propria sessione KDE, senza `sudo`:
 
 ```bash
 git clone https://github.com/alepasx/caffeine.git
@@ -29,48 +24,103 @@ cd caffeine
 ./scripts/install.sh
 ```
 
-This installs only inside your user home directory:
-- SVG tray icons -> `~/.local/share/icons/hicolor/scalable/status/`
-- CLI wrapper -> `~/.local/bin/caffeine`
-- Desktop toggle launcher -> `~/.local/share/applications/caffeine-toggle.desktop`
-- User systemd service -> `~/.config/systemd/user/caffeine.service` (enabled and started immediately)
+L'installer abilita e avvia `caffeine.service` per l'utente e installa:
 
-## Usage
+| Componente | Percorso |
+| --- | --- |
+| Comando | `~/.local/bin/caffeine` |
+| Icone | `~/.local/share/icons/hicolor/scalable/status/` |
+| Voce del menu applicazioni | `~/.local/share/applications/caffeine-toggle.desktop` |
+| Servizio | `~/.config/systemd/user/caffeine.service` |
 
-### System Tray
+**Conserva la cartella clonata:** il comando installato carica il codice da quella posizione. Se la sposti, esegui nuovamente l'installer. Assicurati che `~/.local/bin` sia nel `PATH`, oppure usa `~/.local/bin/caffeine`.
 
-- **Left-click**: Toggle Caffeine On / Off.
-- **Right-click**:
-  - Live status & protection summary
-  - `Turn Caffeine On` / `Turn Caffeine Off`
-  - `Stay Awake For...` (`30 minutes`, `1 hour`, `2 hours`, `4 hours`, `Indefinitely`)
-  - `Auto-activate for active tasks` (off by default)
-  - `Desktop notifications`
-  - `Quit`
+## Uso dal tray
 
-Icon states:
-- Thin gray crossed-out cup (`caffeine-off`): Inactive
-- Thin muted amber cup with steam (`caffeine-on`): Active (manual / timed)
-- Thin muted blue-gray cup with a small A (`caffeine-auto`): Active via Auto mode
+- **Clic sinistro:** attiva/disattiva la protezione manuale.
+- **Tasto destro:** stato, timer da 30 minuti / 1 / 2 / 4 ore, attivazione senza scadenza, modalità automatica, notifiche e uscita.
 
-### CLI
+Le icone sono sottili, senza riempimento e con colori tenui:
+
+| Icona | Stato |
+| --- | --- |
+| <img src="assets/icons/caffeine-off.svg" width="28" alt="Spento"> Grigia barrata | Protezione inattiva; può anche indicare automatico abilitato ma in attesa |
+| <img src="assets/icons/caffeine-on.svg" width="28" alt="Manuale"> Ambra con vapore | Protezione manuale, con o senza timer |
+| <img src="assets/icons/caffeine-auto.svg" width="28" alt="Automatico"> Azzurro-grigia con piccola A | Protezione attivata automaticamente |
+
+Il tooltip e `caffeine status` distinguono l'automatico in attesa dalla modalità completamente spenta.
+
+## Comandi
 
 ```bash
-caffeine on                  # Keep awake indefinitely (even with lid closed)
-caffeine on --minutes 60     # Auto-disable after 60 minutes
-caffeine on --hours 2        # Auto-disable after 2 hours
-caffeine off                 # Deactivate and restore original KDE power/lock settings
-caffeine toggle              # Toggle manual mode
-caffeine auto on             # Auto-activate while watched tasks/AI agents run
-caffeine auto off            # Disable Auto mode
-caffeine status              # Show current mode, timer, detected sources, and layers
-caffeine status --json       # Machine-readable status
-caffeine check               # Inspect live logind, PowerDevil, lid, and KDE config state
+caffeine on                  # Attiva senza scadenza
+caffeine on --minutes 60     # Attiva per un'ora
+caffeine on --hours 2        # Attiva per due ore
+caffeine off                 # Toglie l'attivazione manuale
+caffeine toggle              # Commuta l'attivazione manuale
+caffeine status              # Stato, attività rilevate e protezioni
+caffeine status --json       # Stato in JSON
+caffeine check               # Diagnostica di sistema e KDE
 ```
 
-### Configuration
+Per spegnere completamente la protezione, anche se l'automatico era abilitato:
 
-Optional user settings live at `~/.config/caffeine/config.json`:
+```bash
+caffeine auto off
+caffeine off
+```
+
+L'attivazione manuale ha precedenza su quella automatica. Perciò `caffeine off`, da solo, può lasciare la protezione attiva se l'automatico rileva ancora un'attività. Analogamente, disabilitare solo l'automatico non spegne una sessione manuale.
+
+## Automatico: funzionamento e limiti
+
+È facoltativo e disabilitato di default:
+
+```bash
+caffeine auto on
+caffeine auto off
+```
+
+Quando abilitato, controlla **ogni 5 secondi**:
+
+- gli inibitori di `systemd-logind` per riconoscere gli agenti T3 Code al lavoro;
+- i processi dell'utente per riconoscere `claude`, `claude-code`, `codex`, `opencode`, `aider`, `llama-server`, `llama-cli`, `ollama run` / `runner` e `lms chat` / `load`;
+- eventuali corrispondenze personalizzate in `watch_processes`.
+
+Esempio: un agente T3 Code inizia a lavorare; al controllo successivo Caffeine si attiva. Quando nessuna sorgente viene più rilevata, attende 60 secondi prima di rilasciare la protezione.
+
+**Il rilevamento dei processi non distingue una generazione AI da un programma aperto in attesa.** Una sessione Codex o un server LLM ancora aperto può mantenere la protezione attiva. Non rileva genericamente ChatGPT o altri servizi AI aperti nel browser. Non è implementata un'integrazione a eventi per l'inizio/fine di ogni risposta AI.
+
+Con automatico disabilitato e senza timer manuale, **non viene eseguito il controllo periodico ogni 5 secondi**. Il timer periodico serve solo all'automatico o a una sessione manuale con scadenza; quest'ultima non esegue scansioni delle attività se l'automatico è spento.
+
+Per legare la protezione alla durata di un comando senza scansioni, partendo con l'automatico spento:
+
+```bash
+caffeine on
+codex
+caffeine off
+```
+
+In questo esempio la protezione copre tutta la sessione Codex, comprese le attese. Il comando finale va eseguito anche se si interrompe la sessione.
+
+## Cosa protegge e come
+
+Quando attivo, Caffeine impedisce la sospensione automatica e il blocco automatico dello schermo, e disabilita l'azione di sospensione alla chiusura del coperchio nei profili alimentatore, batteria e batteria scarica.
+
+Usa quattro meccanismi:
+
+1. Inibitore `systemd-logind` in modalità `block` per `sleep:idle:handle-lid-switch`.
+2. Inibizione KDE PowerDevil delle politiche di interruzione sessione e modifica dello schermo (`AddInhibition`, flag `5`).
+3. Inibizione di `org.freedesktop.ScreenSaver` / KScreenLocker.
+4. Modifiche temporanee a `powerdevilrc` (`LidAction=0`, `AutoSuspendAction=0`) e `kscreenlockerrc` (`Autolock=false`, `LockOnResume=false`).
+
+Prima delle modifiche salva i valori originali in `~/.local/state/caffeine/config_backup.json`. Alla disattivazione o all'uscita normale ripristina i valori e rimuove il backup. Dopo un arresto improvviso il recupero avviene al successivo avvio: il ripristino non può avvenire mentre il servizio non è in esecuzione.
+
+La protezione riguarda le politiche software supportate da KDE/logind: non è una garanzia contro spegnimenti forzati, batteria esaurita o protezioni termiche del firmware. Non sblocca una sessione già bloccata. Con il coperchio chiuso il display interno può spegnersi anche se il computer continua a lavorare.
+
+## Preferenze e riavvio
+
+Le preferenze sono in `~/.config/caffeine/config.json`:
 
 ```json
 {
@@ -81,18 +131,51 @@ Optional user settings live at `~/.config/caffeine/config.json`:
 }
 ```
 
-- `auto_mode`: When enabled, watches `systemd-logind` for active `T3 Code` agent runs and `/proc` for active coding/LLM tasks (`claude`, `claude-code`, `codex`, `opencode`, `aider`, `llama-server`, `llama-cli`, active `ollama run`/`runner`, active `lms chat`/`load`), plus any substrings added to `watch_processes`.
-- `auto_grace_seconds`: Cooldown before deactivating after watched tasks finish.
+`watch_processes` contiene sottostringhe da cercare nelle righe di comando dei processi dell'utente. Salva eventuali modifiche manuali mentre il servizio è fermo, poi riavvialo.
 
-## Uninstall
+L'automatico e le notifiche sono persistenti. **L'attivazione manuale e il suo timer non vengono mantenuti al riavvio del servizio.** Se l'automatico è abilitato, dopo il riavvio può riattivare la protezione quando rileva attività.
+
+## Aggiornamento
+
+Nella cartella clonata:
 
 ```bash
-cd caffeine
+git pull --ff-only
+./scripts/install.sh
+```
+
+L'installer riavvia il servizio. Controlla lo stato e riattiva manualmente la protezione se ti serve.
+
+## Se l'icona non compare
+
+```bash
+systemctl --user status caffeine.service
+caffeine status
+journalctl --user -u caffeine.service -n 50 --no-pager
+```
+
+Nelle impostazioni del vassoio di sistema KDE, cerca **Caffeine** e scegli di mostrarlo sempre. Il tray fornisce direttamente immagini ARGB in più dimensioni per evitare problemi di ricerca delle icone nel tema. Un tooltip visibile con immagine mancante indica un problema grafico del tray, non necessariamente una protezione inattiva: verifica `caffeine status` e `caffeine check`.
+
+## Disinstallazione
+
+Dalla cartella clonata, senza `sudo`:
+
+```bash
 ./scripts/uninstall.sh
 ```
 
-Optionally remove saved preferences/state as well:
+Lo script ferma e disabilita il servizio, ripristina le impostazioni temporanee durante l'uscita del daemon e rimuove comando, launcher e icone installati. La cartella clonata e le preferenze vengono conservate.
+
+Dopo la disinstallazione, per eliminare anche preferenze e stato, verifica prima che non resti un `config_backup.json` da recuperare, poi:
 
 ```bash
 rm -rf ~/.config/caffeine ~/.local/state/caffeine
 ```
+
+## Sviluppo e verifica
+
+```bash
+LC_ALL=C.UTF-8 /usr/bin/python3 -m unittest discover -s tests -v
+```
+
+I test verificano ripristino delle impostazioni KDE, rilevamento delle attività, precedenza manuale/automatica, scadenze, assenza del timer periodico nell'uso manuale senza scadenza e immagini esportate al tray. I test unitari non sostituiscono una prova fisica del coperchio sul proprio hardware.
