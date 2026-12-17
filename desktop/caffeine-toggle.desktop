@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Caffeine (Toggle)
+Comment=Toggle Caffeine mode (block suspend, lock, and lid-close sleep)
+Icon=caffeine-on
+Exec=caffeine toggle
+Type=Application
+Terminal=false
+Categories=Utility;System;
+Keywords=caffeine;awake;sleep;suspend;lid;lock;

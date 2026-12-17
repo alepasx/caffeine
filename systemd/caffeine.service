@@ -1,0 +1,14 @@
+[Unit]
+Description=Caffeine — Prevent suspend, screen lock, and lid-close sleep
+PartOf=graphical-session.target
+After=graphical-session.target plasma-plasmashell.service plasma-powerdevil.service
+
+[Service]
+Type=simple
+Environment=LC_ALL=C.UTF-8
+ExecStart=%h/.local/bin/caffeine daemon
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=plasma-workspace.target
