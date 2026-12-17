@@ -7,8 +7,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from caffeine.config import xdg_data_home
-
 LOGGER = logging.getLogger(__name__)
 
 SNI_OBJECT_PATH = "/StatusNotifierItem"
@@ -172,7 +170,7 @@ class TrayIcon:
         on_quit: Callable[[], None],
         icon_theme_path: Optional[Path] = None,
     ) -> None:
-        from gi.repository import Gio
+        from gi.repository import Gio, GLib
 
         self._bus = connection
         self._on_toggle = on_toggle
@@ -181,7 +179,13 @@ class TrayIcon:
         self._on_toggle_notifications = on_toggle_notifications
         self._on_quit = on_quit
 
-        self._icon_theme_path = str(icon_theme_path or (xdg_data_home() / "icons"))
+        self._icon_theme_path = str(icon_theme_path or (Path(__file__).resolve().parent.parent / "assets" / "icons"))
+        self._pixmap_cache: dict[str, list[Any]] = {}
+        # Render before serving D-Bus callbacks: image loaders may use D-Bus too.
+        self._pixmap_variants = {
+            name: GLib.Variant("a(iiay)", self._icon_pixmaps(name))
+            for name in ("caffeine-off", "caffeine-on", "caffeine-auto")
+        }
         self._state = TrayViewState()
         self._revision = 1
         self._sni_reg_id = 0
@@ -320,6 +324,42 @@ class TrayIcon:
                 body = "Normal power and lock rules active.\nClick to keep laptop awake."
         return (state.icon_name, [], title, body)
 
+    def _icon_path(self, name: str) -> str:
+        return str(Path(self._icon_theme_path) / f"{name}.svg")
+
+    def _icon_pixmaps(self, name: str) -> list[Any]:
+        """Provide SNI network-order ARGB pixels even if theme lookup fails."""
+        if name in self._pixmap_cache:
+            return self._pixmap_cache[name]
+        import gi
+
+        gi.require_version("GdkPixbuf", "2.0")
+        gi.require_version("Rsvg", "2.0")
+        from gi.repository import GdkPixbuf, Rsvg
+
+        pixmaps = []
+        try:
+            # Render with librsvg directly; generic image loaders may spawn
+            # sandboxed helpers that stall inside a systemd user service.
+            source = Rsvg.Handle.new_from_file(self._icon_path(name)).get_pixbuf()
+            for size in (22, 32, 48, 64):
+                pixbuf = source.scale_simple(size, size, GdkPixbuf.InterpType.BILINEAR)
+                pixels = pixbuf.get_pixels()
+                channels = pixbuf.get_n_channels()
+                stride = pixbuf.get_rowstride()
+                argb = bytearray()
+                for y in range(pixbuf.get_height()):
+                    for x in range(pixbuf.get_width()):
+                        offset = y * stride + x * channels
+                        r, g, b = pixels[offset:offset + 3]
+                        a = pixels[offset + 3] if channels == 4 else 255
+                        argb.extend((a, r, g, b))
+                pixmaps.append((pixbuf.get_width(), pixbuf.get_height(), bytes(argb)))
+        except Exception as exc:
+            LOGGER.warning("Cannot render tray icon %s: %s", name, exc)
+        self._pixmap_cache[name] = pixmaps
+        return pixmaps
+
     def _handle_sni_get_property(
         self,
         _conn: Any,
@@ -339,14 +379,17 @@ class TrayIcon:
             "Status": GLib.Variant("s", "Active"),
             "WindowId": GLib.Variant("i", 0),
             "IconThemePath": GLib.Variant("s", self._icon_theme_path),
-            "IconName": GLib.Variant("s", state.icon_name),
-            "IconPixmap": GLib.Variant("a(iiay)", empty_pixmap),
+            "IconName": GLib.Variant("s", self._icon_path(state.icon_name)),
+            "IconPixmap": self._pixmap_variants[state.icon_name],
             "OverlayIconName": GLib.Variant("s", ""),
             "OverlayIconPixmap": GLib.Variant("a(iiay)", empty_pixmap),
             "AttentionIconName": GLib.Variant("s", ""),
             "AttentionIconPixmap": GLib.Variant("a(iiay)", empty_pixmap),
             "AttentionMovieName": GLib.Variant("s", ""),
-            "ToolTip": GLib.Variant("(sa(iiay)ss)", self._tooltip_tuple(state)),
+            "ToolTip": GLib.Variant("(sa(iiay)ss)", (
+                self._icon_path(state.icon_name), [],
+                *self._tooltip_tuple(state)[2:],
+            )),
             "Menu": GLib.Variant("o", MENU_OBJECT_PATH),
             "ItemIsMenu": GLib.Variant("b", False),
         }
@@ -420,7 +463,7 @@ class TrayIcon:
             4: (
                 {
                     "label": GLib.Variant("s", toggle_label),
-                    "icon-name": GLib.Variant("s", toggle_icon),
+                    "icon-name": GLib.Variant("s", self._icon_path(toggle_icon)),
                     "enabled": GLib.Variant("b", True),
                 },
                 [],

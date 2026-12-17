@@ -1,14 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22 22" width="22" height="22">
-  <!-- Bright cyan/teal coffee cup with rising steam + sparkle dot (Auto-AI active) -->
-  <path d="M7.0 6.3c0-1 .8-1.4.8-2.4M10.0 6.3c0-1 .8-1.4.8-2.4"
-        fill="none" stroke="#67e8f9" stroke-width="1.5" stroke-linecap="round"/>
-  <path d="M14.5 3.2l.55 1.35 1.35.55-1.35.55-.55 1.35-.55-1.35-1.35-.55 1.35-.55z"
-        fill="#a5f3fc"/>
-  <circle cx="17.5" cy="6.6" r="1.0" fill="#67e8f9"/>
-  <path d="M4.5 8.5h10v6a4.5 4.5 0 0 1-4.5 4.5h-1A4.5 4.5 0 0 1 4.5 14.5v-6z"
-        fill="#06b6d4" stroke="#22d3ee" stroke-width="1.3" stroke-linejoin="round"/>
-  <path d="M14.5 9.8h1.8a2.1 2.1 0 0 1 0 4.2h-1.8"
-        fill="none" stroke="#22d3ee" stroke-width="1.6" stroke-linecap="round"/>
-  <line x1="3.5" y1="19.2" x2="15.5" y2="19.2"
-        stroke="#22d3ee" stroke-width="1.5" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">
+  <path d="M14 9h3a3 3 0 0 1 0 6h-3" fill="none" stroke="#42d9eb" stroke-width="2"/>
+  <path d="M3 8h12v7a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z" fill="#42d9eb" stroke="#202630" stroke-width=".7"/>
+  <path d="M2 20h15" stroke="#42d9eb" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="16.5" cy="5.5" r="5" fill="#153d48"/><path d="M14 8l2.5-5L19 8m-4-1.5h3" fill="none" stroke="#8cf3ff" stroke-width="1.3" stroke-linejoin="round"/>
 </svg>

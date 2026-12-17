@@ -18,6 +18,7 @@ When Caffeine is active, it engages four defense-in-depth layers simultaneously 
 - KDE Plasma 6 (Wayland or X11)
 - `systemd-logind`
 - System Python 3 (`/usr/bin/python3`) with PyGObject (`python-gobject`)
+- SVG rendering: `librsvg` and `gdk-pixbuf2` with GObject introspection
 - `kreadconfig6` & `kwriteconfig6` (standard KDE Frameworks 6)
 
 ## Install
@@ -48,9 +49,9 @@ This installs only inside your user home directory:
   - `Quit`
 
 Icon states:
-- Outline cup (`caffeine-off`): Inactive
+- Gray crossed-out cup (`caffeine-off`): Inactive
 - Warm amber cup with steam (`caffeine-on`): Active (manual / timed)
-- Cyan cup with sparkle (`caffeine-auto`): Active via Auto mode
+- Cyan cup with an A badge (`caffeine-auto`): Active via Auto mode
 
 ### CLI
 
