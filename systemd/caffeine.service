@@ -1,7 +1,9 @@
 [Unit]
 Description=Caffeine — Prevent suspend, screen lock, and lid-close sleep
 PartOf=graphical-session.target
-After=graphical-session.target plasma-plasmashell.service plasma-powerdevil.service
+# plasma-workspace.target starts before graphical-session.target.
+# Ordering after graphical-session.target would create a login cycle.
+After=plasma-plasmashell.service plasma-powerdevil.service
 
 [Service]
 Type=simple
